@@ -78,13 +78,15 @@ server {
 
 
   #- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  # favicon.ico is in images/ dir for tidyness.
+  # Each rag_scheme has its own favicon in images/favicon/. A page names its
+  # scheme's favicon with <link rel="icon">; a request for /favicon.ico gets
+  # the default 2020 one.
 
   location = /favicon.ico {
-    root /usr/share/nginx/html/images;
+    alias /usr/share/nginx/html/images/favicon/2020.ico;
     expires 1d;
   }
-  rewrite ^/assets/favicon-(.*).ico /usr/share/nginx/html/images/favicon.ico permanent;
+  rewrite ^/assets/favicon-(.*).ico /favicon.ico permanent;
 
   #- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   # Images are cached for a day (Cache-Control: max-age=86400), so a changed
@@ -190,7 +192,7 @@ server {
   }
 
   location = /kata/option_set {
-    limit_req zone=kata_option_set burst=4 nodelay;
+    limit_req zone=kata_option_set burst=10 nodelay;
     limit_req_status 429;
     try_files $uri @web;
   }
