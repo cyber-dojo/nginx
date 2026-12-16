@@ -3,8 +3,11 @@ name: Main
 on:
   push:
 
+# KOSLI_API_TOKEN is not set here. Each job that calls Kosli gets a short-lived
+# token for the vars.KOSLI_SERVICE_ACCOUNT service account, by an OIDC exchange
+# (cyber-dojo/setup-kosli-cli), which needs `id-token: write`. It arrives
+# through GITHUB_ENV, which an env: value here could hide.
 env:
-  KOSLI_API_TOKEN: ${{ secrets.KOSLI_API_TOKEN }}
   KOSLI_AWS_BETA:  ${{ vars.KOSLI_AWS_BETA }}          # aws-beta
   KOSLI_DEBUG:     ${{ vars.KOSLI_DEBUG }}             # true/false
   KOSLI_DRY_RUN:   ${{ vars.KOSLI_DRY_RUN }}           # false
@@ -22,6 +25,9 @@ jobs:
 
   setup:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     outputs:
       aws_account_id_beta:      ${{ steps.vars.outputs.aws_account_id_beta }}
       ecr_registry:             ${{ steps.vars.outputs.ecr_registry }}
@@ -57,6 +63,7 @@ jobs:
       - name: Begin Kosli Trail
         uses: cyber-dojo/kosli-begin-trail@main
         with:
+          kosli_service_account: ${{ vars.KOSLI_SERVICE_ACCOUNT }}
           flow_description: "Reverse proxy"
           flow_tags: |
             env=${{ env.KOSLI_AWS_BETA }}
@@ -77,6 +84,8 @@ jobs:
       - uses: cyber-dojo/harden-runner@main
       - uses: cyber-dojo/pinned-checkout@main
       - uses: cyber-dojo/setup-kosli-cli@main
+        with:
+          kosli_service_account: ${{ vars.KOSLI_SERVICE_ACCOUNT }}
 
       - name: Attest pull-request evidence to Kosli
         run:
@@ -115,8 +124,8 @@ jobs:
       kosli_trail: ${{ github.sha }}
       kosli_reference_name: ${{ needs.setup.outputs.service_name }}
       attest_to_kosli: ${{ github.ref == 'refs/heads/main' }}
+      kosli_service_account: ${{ vars.KOSLI_SERVICE_ACCOUNT }}
     secrets:
-      kosli_api_token: ${{ secrets.KOSLI_API_TOKEN }}
       docker_user: ${{ secrets.DOCKER_USER }}
       docker_pass: ${{ secrets.DOCKER_PASS }}
 
@@ -141,9 +150,9 @@ jobs:
       kosli_flow: ${{ needs.setup.outputs.kosli_flow }}
       kosli_trail: ${{ needs.setup.outputs.kosli_trail }}
       kosli_attestation_name: nginx.snyk-container-scan
+      kosli_service_account: ${{ vars.KOSLI_SERVICE_ACCOUNT }}
     secrets:
       snyk_token: ${{ secrets.SNYK_TOKEN }}
-      kosli_api_token: ${{ secrets.KOSLI_API_TOKEN }}
 
 
   sdlc-control-gate:
@@ -154,9 +163,13 @@ jobs:
       - snyk-container-scan
       - test
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
     steps:
       - uses: cyber-dojo/harden-runner@main
       - uses: cyber-dojo/setup-kosli-cli@main
+        with:
+          kosli_service_account: ${{ vars.KOSLI_SERVICE_ACCOUNT }}
 
       - name: Display current compliance
         run:
@@ -189,8 +202,8 @@ jobs:
       kosli_host: ${{ vars.KOSLI_HOST }}
       kosli_org: cyber-dojo
       kosli_template_file: flow-templates/kosli-apply.yml
+      kosli_service_account: ${{ vars.KOSLI_SERVICE_ACCOUNT }}
     secrets:
-      kosli_api_token: ${{ secrets.KOSLI_API_TOKEN }}
       kosli_github_token: ${{ secrets.GITHUB_TOKEN }}
 
 # Deployment to aws-prod Environment is done with a Promotion workflow.
