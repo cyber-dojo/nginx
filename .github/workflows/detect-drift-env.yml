@@ -82,7 +82,6 @@ jobs:
       id-token: write
       contents: read
     env:
-      KOSLI_API_TOKEN: ${{ secrets.KOSLI_API_TOKEN }}
       KOSLI_DEBUG:     ${{ vars.KOSLI_DEBUG }}
       KOSLI_DRY_RUN:   ${{ vars.KOSLI_DRY_RUN }}
       KOSLI_HOST:      ${{ vars.KOSLI_HOST }}
@@ -135,6 +134,11 @@ jobs:
             --argjson baseline "${BASELINE}" \
             '{detect_drift_result: $detect_drift_result, read_baseline_outcome: $read_baseline_outcome, baseline: $baseline}' \
             > drift-evidence.json
+
+      - name: Get Kosli credentials
+        uses: cyber-dojo/kosli-credentials@main
+        with:
+          kosli_service_account: ${{ vars.KOSLI_SERVICE_ACCOUNT }}
 
       - name: Begin Kosli Trail
         run: |
